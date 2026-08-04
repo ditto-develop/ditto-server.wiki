@@ -1,0 +1,238 @@
+# 마이페이지·설정 API 연동 가이드 (프론트)
+
+> ⚠️ 상태: 탈퇴(#127)는 **머지 완료**. 마이프로필(#125)·설정(#126)은 **리뷰 대기** — 머지 후 최종 확인하세요.
+> 대응 화면: 피그마 `6.1 마이페이지 & 설정` (6.1 프로필 / 6.1.1 프로필 수정 / 6.2 설정 / 6.2.2 차단 목록 / 6.2.4 탈퇴)
+
+## 공통
+
+- Base URL: `https://api.ditto.pics`
+- 인증 헤더 (모든 `/api/**`): `X-API-Key: <키>` + `Authorization: Bearer <accessToken>`
+- 응답 래핑: **HTTP는 항상 200.** 성공/실패는 `success`로 구분.
+  ```json
+  { "success": true, "data": { }, "error": null }
+  { "success": false, "data": null, "error": { "statusCode": 403, "code": "6011", "message": "..." } }
+  ```
+
+### ⚠️ 경로가 `/api/v1` 로 바뀌었습니다
+
+기존 FE(`profileApi.ts`)는 구 백엔드 경로 `/api/users/me/profile`을 호출하고 있어 **현재 전부 404**입니다. 아래 표대로 `/api/v1`로 옮겨야 화면이 붙습니다.
+
+| 화면 | 기존(구 백엔드) | 신규 |
+|---|---|---|
+| 내 프로필 조회 | `GET /api/users/me/profile` | `GET /api/v1/users/me/profile` |
+| 프로필 수정 | `PATCH /api/users/me/profile` | `PATCH /api/v1/users/me/profile` |
+| 내 통계 | `GET /api/users/me/stats` | `GET /api/v1/users/me/stats` |
+| 받은 평가 | `GET /api/users/me/ratings` | `GET /api/v1/users/me/ratings` |
+| 타인 프로필 | `GET /api/users/{id}/profile` | `GET /api/v1/users/{id}/profile` |
+
+---
+
+## 1. 내 프로필 (6.1 프로필)
+
+### 1) 프로필 조회
+```
+GET /api/v1/users/me/profile
+```
+```json
+{ "success": true, "data": {
+  "userId": 1,
+  "nickname": "개굴개굴렌",
+  "gender": "MALE",                     // MALE | FEMALE (null 가능)
+  "age": 27,
+  "introduction": "주말마다 한강 산책하는 걸 좋아해요!",  // 소개노트 one-word 답변. 미작성이면 null
+  "profileImageUrl": "/assets/avatar/m3.png",           // 캐리커쳐
+  "location": "seoul",                  // code
+  "occupation": "it-tech",              // code
+  "interests": ["workout", "movie-drama", "exhibition"],  // code 목록
+  "rating": null,                       // 평점 (아직 null)
+  "preferredMinAge": null,              // 미사용
+  "preferredMaxAge": null               // 미사용
+}, "error": null }
+```
+- 응답 구조는 타인 공개 프로필(`GET /api/v1/users/{id}/profile`)과 **동일**합니다.
+- `age`는 숫자입니다. 화면의 "25~29세" 연령대 표기는 FE에서 변환하세요.
+
+### 2) 프로필 수정
+```
+PATCH /api/v1/users/me/profile
+```
+```json
+{
+  "introduction": "주말마다 한강 산책하는 걸 좋아해요!",  // 최대 50자, 공백만 불가
+  "profileImageUrl": "/assets/avatar/m3.png",
+  "interests": ["workout", "movie-drama", "exhibition"]   // 1~5개
+}
+```
+- **수정 가능한 건 이 셋뿐입니다.** 닉네임·성별·나이·사는곳·직업은 화면에서 비활성이며 서버도 받지 않습니다.
+- **생략(또는 null)한 필드는 변경하지 않습니다.** 부분 수정이 가능합니다.
+- 응답은 조회와 같은 프로필 객체(수정 후 상태)입니다.
+- `introduction`은 소개노트 `one-word` 답변에 저장됩니다 — `GET /api/v1/users/me/intro-notes`로도 같은 값이 보입니다.
+- 관심사 code 목록: `workout` `movie-drama` `exhibition` `performance` `photography` `reading` `music` `cooking` `travel` `gaming` `finance` `self-improvement` `pets` `etc`
+  - ⚠️ `exhibition`(전시)이 새로 추가됐습니다. 기존에 온보딩 목록에만 없어서 저장 시 400이 났던 값입니다.
+
+**실패 응답**
+| 상황 | code |
+|---|---|
+| 소개 50자 초과 / 공백만 / 관심사 0개·6개 이상 / 없는 관심사 code | `0001` (BAD_REQUEST) |
+
+### 3) 내 통계
+```
+GET /api/v1/users/me/stats
+```
+```json
+{ "success": true, "data": {
+  "participationWeeks": 5,   // 참여 주차 = 완주한 퀴즈 수
+  "matchCount": 3,           // 매칭 성사 = 개설된 채팅방 수
+  "meetingCount": 2          // 만남 횟수 = 상대방 평가에서 '만났어요'를 받은 개수
+}, "error": null }
+```
+
+### 4) 받은 평가
+```
+GET /api/v1/users/me/ratings
+```
+```json
+{ "success": true, "data": {
+  "averageScore": 4.666666666666667,
+  "totalCount": 30,
+  "publicThreshold": 3,
+  "noShowCount": 1,
+  "ratings": [
+    { "comment": "대화가 편하고 좋았어요", "createdAt": "2026-08-04 09:00:00" },
+    { "comment": null, "createdAt": "2026-08-03 09:00:00" }
+  ]
+}, "error": null }
+```
+- **비공개 규칙**: `totalCount < publicThreshold(3)`이면 `averageScore: 0`, `noShowCount: 0`, `ratings: []`로 내려갑니다(`totalCount`만 실제 값). 화면은 "평가가 충분하지 않아요"를 노출하세요.
+- `ratings`는 **최신순**입니다. 코멘트 3개 노출과 `+N`(= `totalCount - 3`) 표기는 FE 계산입니다.
+- 별점 표시 반올림(평균 .5 이상 올림 — 3.6 → 별 4개)도 FE에서 처리하세요. 서버는 원본 평균을 줍니다.
+- `comment`는 미입력이면 `null`입니다.
+
+---
+
+## 2. 설정 (6.2 설정)
+
+### 계정 섹션
+기존 `GET /api/v1/users/me`를 그대로 사용합니다 (`email`, `phoneNumber`, `name`, `birthDate`, `gender`).
+휴대폰 마스킹(`010-****-1234`)은 FE 처리입니다.
+
+### 1) 알림 설정 조회
+```
+GET /api/v1/users/me/notification-settings
+```
+```json
+{ "success": true, "data": { "matching": true, "chat": true, "marketing": false }, "error": null }
+```
+- 한 번도 저장하지 않은 회원은 **기본값**(매칭·채팅 수신, 마케팅 미수신)을 받습니다. 404는 없습니다.
+
+### 2) 알림 설정 수정 (부분 패치)
+```
+PATCH /api/v1/users/me/notification-settings
+```
+```json
+{ "chat": false }
+```
+- 토글 하나를 누를 때 **그 항목만** 보내면 됩니다. 생략한 항목은 변경되지 않습니다.
+- 응답은 수정 후 전체 설정 객체입니다.
+- ℹ️ 현재는 값 저장·조회만 동작합니다(푸시 발송 인프라는 아직 없음).
+
+### 3) 차단 목록
+```
+GET /api/v1/users/me/blocks
+```
+```json
+{ "success": true, "data": [
+  { "id": 42, "nickname": "댕이누나", "profileImageUrl": "/assets/avatar/f1.png", "blockedAt": "2026-08-04 12:00:00" }
+], "error": null }
+```
+- **최신순**입니다. 차단 사유는 내려가지 않습니다(화면에도 노출하지 않음).
+- `id`는 **차단된 회원 ID**입니다(차단 레코드 ID가 아님) — 해제 API 경로에 그대로 사용하세요.
+
+### 4) 차단 해제
+```
+DELETE /api/v1/users/me/blocks/{memberId}
+```
+- 응답 `data`는 없습니다. **멱등** — 차단하지 않은 상대를 해제해도 성공입니다.
+
+### 5) 차단 생성
+
+두 경로가 있습니다.
+
+**(a) 신고와 함께 차단** — 신고 화면 하단 체크박스 "이 사용자 차단하기"
+```
+POST /api/v1/user-reports
+```
+```json
+{
+  "reportedMemberId": 2,
+  "reason": "inappropriate-behavior",
+  "source": "chat-room",
+  "detail": "...",
+  "imageKeys": [],
+  "block": true          // ← 체크박스. 생략 시 false (자동 차단 아님)
+}
+```
+- `source` code에 **`chat-room`이 추가**됐습니다. 기존에 채팅에서 신고하면 400이 났던 값입니다.
+
+**(b) 신고 없이 차단만**
+```
+POST /api/v1/users/me/blocks
+```
+```json
+{ "memberId": 2 }
+```
+- **멱등** — 이미 차단한 상대면 아무 일도 일어나지 않고 성공합니다.
+- 자기 자신은 차단할 수 없습니다(`0001`).
+
+### 차단의 효력 (서버가 집행)
+- 차단 상대는 **내 프로필을 조회할 수 없습니다** — `GET /api/v1/users/{id}/profile`이 `0003`(FORBIDDEN). **방향 무관**이며(내가 차단했든 상대가 차단했든) 매칭 이력이 있어도 막힙니다.
+- **1:1 매칭 후보에서 서로 제외**됩니다.
+
+---
+
+## 3. 탈퇴 (6.2.4)
+
+```
+POST /api/v1/users/{id}/leave
+```
+```json
+{ "reason": "not-useful" }     // 선택, 최대 50자. 화면은 사유 선택 전 제출 버튼 비활성
+```
+- `{id}`는 **본인 ID**여야 합니다(타인 지정 시 `0003`).
+- 응답은 탈퇴 처리된 회원 정보입니다.
+
+**소프트 삭제입니다.** 계정은 즉시 사용 불가가 되지만 데이터는 남고, **30일 이내 같은 소셜 계정으로 재로그인하면 자동 복구**됩니다(별도 복구 API 없음). 30일이 지나면 배치가 완전 삭제합니다.
+
+**탈퇴 후 상태**
+- 보유하던 accessToken·refreshToken은 무효입니다. 보호 API 접근·토큰 갱신 모두 `6012`(MEMBER_LEFT, 403).
+- 복구 경로는 **재가입(소셜 로그인)** 뿐입니다.
+
+**실패 응답**
+| 상황 | code | 화면 문구 |
+|---|---|---|
+| 진행 중인 매칭(PENDING/ACCEPTED) 또는 끝나지 않은 채팅방이 있음 | `6011` | "진행 중인 매칭이 있어 탈퇴할 수 없습니다." |
+| 본인 아님 | `0003` | — |
+| 없는 회원 | `0004` | — |
+
+---
+
+## 서버가 담당하지 않는 것
+
+FE에서 처리하거나 아직 없는 항목입니다.
+
+| 항목 | 처리 |
+|---|---|
+| 서비스 이용약관 · 개인정보 처리방침 | FE 정적 문서 |
+| 공지사항 · 자주 묻는 질문 | 노션 링크 이동 |
+| 앱 버전 | FE 상수 |
+| 휴대폰 번호 마스킹 | FE |
+| 별점 반올림 · 코멘트 3개 노출 · `+N` | FE |
+| 연령대("25~29세") 변환 | FE (`age` 숫자로 내려감) |
+| 매칭 히스토리 (1:1 / 그룹 / 재매칭) | **미구현** — 화면·스펙 확정 후 |
+| 알림 센터 (받은 알림 목록·읽음) | **미구현** — 설정의 알림 토글과 별개 기능 |
+
+## 참고
+
+- 전체 스펙(Swagger UI): https://api.ditto.pics/docs
+- 관련 이슈: #122(마이프로필) · #123(설정) · #124(탈퇴)
+- 탈퇴 정책 배경: 레포 `docs/adr/0016-member-leave-soft-delete-and-restore.md`
