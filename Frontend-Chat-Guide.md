@@ -79,7 +79,7 @@ GET /api/v1/chat/rooms/{roomId}/messages?cursor={messageId}&size=30
 ```
 - 최초 조회: `cursor` 생략. 위로 스크롤: 직전 응답의 `nextCursor`를 `cursor`로 전달.
 - `size` 기본 30, 최대 100. 응답은 **최신 먼저** — 화면에는 역순으로 쌓을 것.
-- ⚠️ `nextCursor`는 페이지가 가득 찼을 때만 채워진다. 마지막 페이지가 정확히 `size`로 떨어지면 커서가 있는데도 다음 조회가 빈 배열이니, **빈 배열도 끝으로 처리할 것.**
+- `nextCursor`는 페이지가 가득 찼을 때만 채워진다. 마지막 페이지가 정확히 `size`로 떨어지면 커서가 있는데도 다음 조회가 빈 배열이니, **빈 배열도 끝으로 처리할 것.**
 - 개방 전·종료된 방에서도 **조회는 허용된다.**
 
 **메시지 객체**
@@ -165,7 +165,7 @@ POST /api/v1/chat/rooms/{roomId}/end
 3) [STOMP] 메시지 전송: { "content": objectKey, "messageType": "IMAGE" }
 ```
 - 이미지 바이트는 **서버/WebSocket을 통과하지 않는다**(클라↔S3 직접). STOMP엔 작은 IMAGE 메시지만.
-- ⚠️ **2단계 PUT 응답을 확인한 뒤 3단계를 보낼 것.** 서버는 전송 시점에 S3에 실제로 올라왔는지 확인하며, 아직이면 내가 발급받은 key여도 거부한다(`7003`). 그런데 전송 실패는 아무 응답도 오지 않아 원인을 알 수 없다.
+- **2단계 PUT 응답을 확인한 뒤 3단계를 보낼 것.** 서버가 전송 시점에 S3 업로드 여부를 확인하므로, 아직이면 내가 발급받은 key여도 거부한다(`7003`). 게다가 전송 실패는 아무 응답도 오지 않아 원인을 알 수 없다.
 
 ---
 
@@ -181,7 +181,7 @@ POST /api/v1/chat/rooms/{roomId}/end
 - 수신 payload = 위 **메시지 객체**와 동일(IMAGE면 `imageUrl` 포함, 종료 안내면 SYSTEM)
 - heartbeat 10s/10s 자동.
 
-### ⚠️ 실패가 두 갈래로 갈린다 (필수)
+### ⚠️ 실패가 두 갈래로 갈린다
 
 STOMP 실패는 `ApiResponse` JSON으로 오지 않는다. 그런데 **모든 실패가 같은 방식으로 드러나지도 않는다.**
 
@@ -233,7 +233,7 @@ client.activate();
 ### 재연결 & 리줌 (필수 구현)
 - 서버는 현재 **단일 인스턴스**라 배포/네트워크 시 소켓이 끊길 수 있다. **지터 백오프로 자동 재연결**할 것.
 - 재연결 직후 REST로 공백을 메운다(리줌). 메시지는 DB 영속이라 유실이 아니라 잠깐의 공백이다.
-- ⚠️ **"특정 id 이후"를 받는 파라미터는 없다.** 커서는 과거 방향 한쪽뿐이다. 절차는 이렇다 — `cursor` 없이 최신 페이지를 받아 마지막 수신 id를 넘는 것만 골라내고, 페이지의 **마지막(가장 과거) 항목**이 여전히 그 id보다 크면 `nextCursor`로 더 내려가며 채운다.
+- **"특정 id 이후"를 받는 파라미터는 없다.** 커서는 과거 방향 한쪽뿐이다. 절차는 이렇다 — `cursor` 없이 최신 페이지를 받아 마지막 수신 id를 넘는 것만 골라내고, 페이지의 **마지막(가장 과거) 항목**이 여전히 그 id보다 크면 `nextCursor`로 더 내려가며 채운다.
 - 브로드캐스트와 겹칠 수 있으니 **id 기준 중복 제거는 필수다.**
 
 ---
@@ -276,7 +276,7 @@ client.activate();
 ## 참고
 
 - 전체 스펙(Swagger UI): https://api.ditto.pics/docs
-- ⚠️ Swagger 스키마에 `endedAt`·`endedReason`·`lastMessage.imageUrl`·`messages[].imageUrl` 네 필드가 빠져 있다(예시 값이 `null`이라 타입 추론이 안 된 결과). 실제 응답에는 항상 키가 있으니 자동 생성 타입을 쓴다면 보완할 것. `sourceType` 설명도 아직 `REMATCH`가 빠져 있어 enum을 자동 생성하면 재매칭 방에서 파싱이 깨질 수 있다.
+- Swagger 스키마에 `endedAt`·`endedReason`·`lastMessage.imageUrl`·`messages[].imageUrl` 네 필드가 빠져 있다(예시 값이 `null`이라 타입 추론이 안 된 결과). 실제 응답에는 항상 키가 있으니 자동 생성 타입을 쓴다면 보완할 것. `sourceType` 설명도 아직 `REMATCH`가 빠져 있어 enum을 자동 생성하면 재매칭 방에서 파싱이 깨질 수 있다.
 - 관련 이슈: #102(채팅 기반) · #104(실시간) · #118(그룹 방) · #120(종료 생명주기) · #132(재매칭 채팅)
 - 채팅이 끝난 뒤: [[Frontend-Review-Rematch-Guide]]
 - 설계 배경: 레포 `docs/domains/chat.md` · `docs/adr/0009-websocket-stomp-auth.md`
