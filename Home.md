@@ -4,5 +4,6 @@
 - [[Frontend-MyPage-Settings-Guide]] — 마이페이지·설정(프로필·통계·받은 평가·알림·차단·탈퇴) 프론트 연동 가이드
 - [[Frontend-Review-Rematch-Guide]] — 평가·재매칭(평가 조회·제출·재매칭 의사·재매칭 채팅) 프론트 연동 가이드
 - [[Frontend-Notification-Guide]] — 알림 센터(목록·읽음·미읽음 배지·유형별 이동) 프론트 연동 가이드
+- [[Frontend-Vote-Guide]] — 그룹 투표(생성·투표·마감·SYSTEM 메시지) 프론트 연동 가이드
 
 > 서버 내부 설계·규칙은 레포의 `docs/`(ADR·도메인 문서)를 참고하세요.
