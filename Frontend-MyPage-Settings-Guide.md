@@ -107,6 +107,7 @@ GET /api/v1/users/me/ratings
 - `ratings`는 **최신순**입니다. 코멘트 3개 노출과 `+N`(= `totalCount - 3`) 표기는 FE 계산입니다.
 - 별점 표시 반올림(평균 .5 이상 올림 — 3.6 → 별 4개)도 FE에서 처리하세요. 서버는 원본 평균을 줍니다.
 - `comment`는 미입력이면 `null`입니다.
+- **타인의 받은 평가**는 같은 스키마로 `GET /api/v1/users/{id}/ratings` 입니다 → [[Frontend-Native-Login-Peer-Profile-Guide]].
 
 ---
 
