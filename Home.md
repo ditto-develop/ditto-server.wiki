@@ -6,7 +6,7 @@
 - [[Frontend-Notification-Guide]] — 알림 센터(목록·읽음·미읽음 배지·유형별 이동) 프론트 연동 가이드
 - [[Frontend-Vote-Guide]] — 그룹 투표(생성·투표·마감·SYSTEM 메시지) 프론트 연동 가이드
 - [[Frontend-Push-Guide]] — 푸시 알림(디바이스 토큰 등록/해제·payload·deepLink) 앱 연동 가이드
-- [[Frontend-Apple-Login-Guide]] — 애플 로그인(iOS 앱, App Store 심사 요건 4.8) 연동 가이드
+- [[Frontend-Apple-Login-Guide]] — 애플 로그인(iOS 앱 + 웹) 연동 가이드
 - [[Frontend-Kakao-General-App-Guide]] — 카카오 일반 앱 전환(동의항목 축소·가입 필수값·신원 정보 보완) 연동 가이드
 - [[Frontend-Native-Login-Peer-Profile-Guide]] — 네이티브 소셜 로그인(앱)·타인 프로필 보조(받은 평가·답변 일치) 연동 가이드
 

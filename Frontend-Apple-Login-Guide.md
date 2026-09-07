@@ -2,7 +2,8 @@
 
 > 상태: **리뷰 중** — [PR #164](https://github.com/ditto-develop/ditto-server/pull/164) (이슈 #163)
 > 왜: App Store 심사 지침 **4.8** — 카카오 로그인을 제공하는 앱은 Sign in with Apple도 함께 제공해야 심사를 통과합니다.
-> 범위: **iOS 앱 전용**입니다. 웹은 카카오 로그인을 그대로 씁니다.
+> 범위: **iOS 앱**([1~5절](#1-엔드포인트))과 **웹**([6절](#6-웹-로그인)) 둘 다 지원합니다.
+> 웹 로그인은 [PR #166](https://github.com/ditto-develop/ditto-server/pull/166)(이슈 #165)에서 추가됐습니다.
 
 ## 공통
 
@@ -119,12 +120,42 @@ await api.post('/api/v1/users/social-login/apple/native', {
 
 | 확인 | 내용 |
 |---|---|
-| ☐ | 로그인 화면에 애플 버튼 추가 (심사 요건 — [애플 버튼 디자인 가이드](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple) 준수) |
+| ☐ | 웹: 로그인 화면에 애플 버튼 추가 → `window.location.href = "/api/v1/users/social-login/APPLE"` |
+| ☐ | 앱: 로그인 화면에 애플 버튼 추가 (심사 요건 — [애플 버튼 디자인 가이드](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple) 준수) |
 | ☐ | 최초 인가에서 받은 이름을 `name`으로 전달 |
 | ☐ | `rawNonce` 전달 (권장) |
 | ☐ | `signupRequired: true` → 기존 온보딩(성별·나이 필수) 재사용 |
 | ☐ | 이메일이 없거나 릴레이 주소인 경우의 화면 처리 |
 | ☐ | 카카오/애플이 별도 계정임을 로그인 화면에서 안내 |
+
+## 6. 웹 로그인
+
+웹은 앱과 달리 **기존 카카오 로그인과 똑같은 리다이렉트 방식**입니다. FE가 할 일은 버튼 하나 추가하는 것뿐입니다.
+
+```ts
+// 카카오와 같은 패턴 — provider 만 다릅니다
+window.location.href = "/api/v1/users/social-login/APPLE";
+```
+
+그 다음은 서버와 애플이 처리하고, 최종적으로 **지금 쓰는 그 콜백 페이지**로 돌아옵니다:
+
+```
+/auth/callback?accessToken=...&signupRequired=...        (정상)
+/auth/callback?sanctioned=true&sanctionCode=...          (제재)
+```
+
+refreshToken도 카카오와 동일하게 HttpOnly 쿠키로 내려갑니다. **`/auth/callback` 처리 코드를 고칠 필요가 없습니다.**
+
+### 알아둘 것
+
+- 중간에 애플이 **우리 서버로 POST** 콜백을 보냅니다(`response_mode=form_post`). 이건 브라우저↔애플↔서버 사이의 일이라 FE가 볼 일은 없습니다 — 다만 네트워크 탭에 POST가 찍히는 게 정상입니다
+- 웹은 앱과 **다른 식별자(Services ID)** 를 쓰지만 같은 애플 계정이므로, **같은 회원으로 이어집니다** (앱에서 가입 → 웹에서 애플 로그인 OK)
+- 이름은 여기서도 **최초 인가 1회만** 옵니다. 서버가 `user` 폼 필드에서 읽어 저장하므로 FE가 할 일은 없습니다
+- 애플 로그인 버튼 디자인은 웹에서도 [애플 가이드라인](https://developer.apple.com/design/human-interface-guidelines/sign-in-with-apple)을 따라야 합니다
+
+### 서버 배포 전 준비 (BE·운영)
+
+애플 개발자 콘솔에 **Services ID**와 **Return URL** 등록이 필요합니다. 등록 전에는 애플이 인가 요청을 거부하므로, FE에서 버튼을 켜기 전에 백엔드에 준비 완료 여부를 확인해 주세요.
 
 ## 참고
 
