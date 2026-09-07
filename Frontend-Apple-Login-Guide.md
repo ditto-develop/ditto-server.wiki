@@ -1,6 +1,6 @@
-# 애플 로그인 연동 가이드 (iOS 앱)
+# 애플 로그인 연동 가이드 (앱 · 웹)
 
-> 상태: **리뷰 중** — [PR #164](https://github.com/ditto-develop/ditto-server/pull/164) (이슈 #163)
+> 상태: **리뷰 중** — 앱 [PR #164](https://github.com/ditto-develop/ditto-server/pull/164)(이슈 #163) / 웹 [PR #166](https://github.com/ditto-develop/ditto-server/pull/166)(이슈 #165)
 > 왜: App Store 심사 지침 **4.8** — 카카오 로그인을 제공하는 앱은 Sign in with Apple도 함께 제공해야 심사를 통과합니다.
 > 범위: **iOS 앱**([1~5절](#1-엔드포인트))과 **웹**([6절](#6-웹-로그인)) 둘 다 지원합니다.
 > 웹 로그인은 [PR #166](https://github.com/ditto-develop/ditto-server/pull/166)(이슈 #165)에서 추가됐습니다.
@@ -160,7 +160,7 @@ refreshToken도 카카오와 동일하게 HttpOnly 쿠키로 내려갑니다. **
 ## 참고
 
 - 전체 스펙(Swagger UI): https://api.ditto.pics/docs — 태그 `OAuth`
-- 이슈/PR: #163 · [PR #164](https://github.com/ditto-develop/ditto-server/pull/164)
-- 설계 배경(레포): `docs/adr/0022-apple-native-login-id-token.md` · `docs/domains/auth.md`
+- 이슈/PR: #163 · [PR #164](https://github.com/ditto-develop/ditto-server/pull/164)(앱) / #165 · [PR #166](https://github.com/ditto-develop/ditto-server/pull/166)(웹)
+- 설계 배경(레포): `docs/adr/0022-apple-native-login-id-token.md`(앱) · `docs/adr/0023-apple-web-login-form-post-callback.md`(웹) · `docs/domains/auth.md`
 - 애플 문서: [Verifying a user](https://developer.apple.com/documentation/signinwithapple/verifying-a-user)
 - 관련 가이드: [[Frontend-Native-Login-Peer-Profile-Guide]](카카오 네이티브 로그인) · [[Frontend-Kakao-General-App-Guide]](가입 필수값·신원 정보 보완)
