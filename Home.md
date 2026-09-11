@@ -8,6 +8,7 @@
 - [[Frontend-Push-Guide]] — 푸시 알림(디바이스 토큰 등록/해제·payload·deepLink) 앱 연동 가이드
 - [[Frontend-Apple-Login-Guide]] — 애플 로그인(iOS 앱 + 웹) 연동 가이드
 - [[Frontend-Kakao-General-App-Guide]] — 카카오 일반 앱 전환(동의항목 축소·가입 필수값·신원 정보 보완) 연동 가이드
+- [[Frontend-Group-Matching-Guide]] — 그룹 매칭(후보 그룹 조회·수락·거절·성사) 프론트 연동 가이드
 - [[Frontend-Native-Login-Peer-Profile-Guide]] — 네이티브 소셜 로그인(앱)·타인 프로필 보조(받은 평가·답변 일치) 연동 가이드
 
 > 서버 내부 설계·규칙은 레포의 `docs/`(ADR·도메인 문서)를 참고하세요.
