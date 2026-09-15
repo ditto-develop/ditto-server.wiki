@@ -1,6 +1,7 @@
 # 채팅 API 연동 가이드 (프론트)
 
 > 상태: **머지 완료** (#103 REST · #105 실시간 · #119 그룹 방 자동 생성 · #128 종료 생명주기 · #133 재매칭 채팅).
+> **읽음 표시(#182, PR #183)는 머지 대기.** 아래 `unreadCount`·READ 이벤트 절은 그 PR 기준이다.
 > 채팅이 끝난 뒤의 평가·재매칭은 [[Frontend-Review-Rematch-Guide]]를 볼 것.
 
 ## 공통
@@ -48,9 +49,10 @@ GET /api/v1/chat/rooms
       "id": 30, "roomId": 1, "senderId": 2,
       "messageType": "TEXT", "content": "안녕하세요",
       "imageUrl": null,                    // IMAGE면 열람용 URL, 아니면 null
-      "createdAt": "2026-07-25 12:00:00"
+      "createdAt": "2026-07-25 12:00:00",
+      "unreadCount": 0                     // 이 메시지를 아직 안 읽은 사람 수 (메시지 객체 참고)
     },
-    "unreadCount": 2,
+    "unreadCount": 2,                      // 방 단위. 내가 안 읽은 메시지 수 (배지용)
     "createdAt": "2026-07-25 11:00:00",
     "opensAt": "2026-07-24 00:00:00",      // 개방 시각 (금요일 00:00)
     "expiresAt": "2026-07-27 00:00:00",    // 자동 종료 예정 시각. 남은 시간 카운트다운의 기준
@@ -86,10 +88,16 @@ GET /api/v1/chat/rooms/{roomId}/messages?cursor={messageId}&size=30
 ```json
 { "id": 30, "roomId": 1, "senderId": 2, "messageType": "TEXT|IMAGE|SYSTEM",
   "content": "본문 / IMAGE의 S3 key / SYSTEM의 사건 코드", "imageUrl": "IMAGE 열람 URL 또는 null",
-  "createdAt": "2026-07-25 12:00:00" }
+  "createdAt": "2026-07-25 12:00:00",
+  "unreadCount": 1 }
 ```
 - IMAGE 메시지는 `content`에 S3 key가, `imageUrl`에 **열람용 presigned URL**이 채워져 온다. 표시는 `imageUrl`을 쓴다.
 - SYSTEM 메시지는 아래 "종료 안내 메시지"를 참고.
+- `unreadCount` — 이 메시지를 **아직 안 읽은, 발신자를 뺀 현재 참여자 수**. 카카오톡의 `1`이다. 1:1이면 0 또는 1, 그룹이면 0~(정원-1).
+  - 방을 나간 사람은 세지 않는다. 안 빼면 나간 사람 때문에 숫자가 영영 줄지 않는다.
+  - SYSTEM 메시지는 항상 0.
+  - 항상 내려간다(옵셔널 아님). 내가 받은 메시지에도 값이 있지만 화면에 쓰는 건 내가 보낸 메시지 쪽이다.
+  - 조회 시점의 스냅샷이다. 그 뒤 상대가 읽으면 아래 READ 이벤트로 줄인다.
 
 ### 3) 읽음 처리
 ```
@@ -98,6 +106,9 @@ POST /api/v1/chat/rooms/{roomId}/read
 ```
 - 단조 증가다. 현재 커서보다 작은 값을 보내면 조용히 무시하고 성공으로 답한다.
 - 개방 전·종료된 방에서도 허용된다.
+- `lastReadMessageId`는 **그 방의 메시지 id**여야 한다. 다른 방 id나 없는 id를 보내면 `0001`(BAD_REQUEST)로 거부한다. 메시지 id는 방 구분 없는 전역 값이라 방 목록 화면에 들고 있던 다른 방의 id를 잘못 보내면 커서가 안 본 메시지를 건너뛰어 전진하고 되돌릴 수 없어서다.
+- 커서가 **실제로 전진했으면** 방 토픽에 READ 이벤트가 나간다(아래 실시간 절). 같은 값 재시도·뒤로 가는 값·방을 나간 사람의 읽음은 이벤트가 없다.
+- 권고: 메시지가 올 때마다 즉시 던지지 말고 잠깐 모아(수백 ms) 마지막 id 하나만 보낼 것. 요청 수가 줄고, 겹친 요청이 서로 기다리는 일도 줄어든다.
 
 ### 4) 이미지 업로드 URL 발급
 ```
@@ -178,8 +189,22 @@ POST /api/v1/chat/rooms/{roomId}/end
 - 전송: `SEND /pub/chat/rooms/{roomId}` body `{ "content": "...", "messageType": "TEXT" }`
   - ⚠️ 전송은 **반드시 `/pub` 목적지로**. `/sub`로 직접 SEND하면 서버가 거부한다(위조 주입 차단).
   - TEXT: content=본문(공백 불가·최대 1000자) / IMAGE: content=업로드한 objectKey
-- 수신 payload = 위 **메시지 객체**와 동일(IMAGE면 `imageUrl` 포함, 종료 안내면 SYSTEM)
+- 수신 payload는 **두 종류**다. `type` 필드가 있으면 READ 이벤트, 없으면 메시지 객체다.
+  - 메시지 프레임 = 위 **메시지 객체**와 동일(IMAGE면 `imageUrl` 포함, 종료 안내면 SYSTEM, `unreadCount` 포함)
+  - READ 이벤트 = 아래 절
 - heartbeat 10s/10s 자동.
+
+### READ 이벤트 — 상대가 읽었을 때
+누군가 `POST /read`로 커서를 전진시키면 방 토픽에 이 프레임이 온다.
+```json
+{ "type": "READ", "roomId": 3, "memberId": 7, "previousLastReadMessageId": 40, "lastReadMessageId": 42 }
+```
+- `memberId`가 읽은 사람, `lastReadMessageId`까지 읽었다는 뜻이다. `previousLastReadMessageId`는 그 사람의 직전 커서(처음 읽음이면 `null`).
+- **`previous < id <= last` 구간의 내 메시지만 `unreadCount`를 1 줄인다.** 구간 없이 `id <= last` 전체를 줄이면 틀린다. 40까지 읽은 사람이 42까지 읽으면 READ(40)·READ(42)가 차례로 오는데, 두 번째에서 1~40을 또 빼게 된다. `previous`가 `null`이면 `id <= last` 전체가 구간이다.
+- 같은 사람에게서 여러 번 온다. 읽음은 한 번 일어나는 사건이 아니라 커서가 계속 앞으로 가는 상태라서, 새 메시지를 읽을 때마다 다시 온다.
+- 저장되지 않는다. 재접속 리줌 때는 이벤트를 따라잡지 않고, 메시지를 다시 조회하면 `unreadCount`가 최신 값으로 온다.
+- `memberId`가 나 자신이면(다른 기기에서 읽은 경우) 무시해도 된다. 내 메시지의 카운트에는 내가 들어가지 않는다.
+- ⚠️ **배포 순서.** 현재 FE(`chatSocket.ts`)는 모든 프레임을 메시지로 파싱한다. `type` 분기가 배포되기 전에 이 이벤트가 나가면 READ 프레임이 메시지로 그려진다. BE PR #183 머지 시점을 맞출 것.
 
 ### ⚠️ 실패가 두 갈래로 갈린다
 
@@ -214,7 +239,13 @@ const client = new Client({
 });
 client.onConnect = () => {
   client.subscribe(`/sub/chat/rooms/${roomId}`, (frame) => {
-    const message = JSON.parse(frame.body);  // { id, senderId, content, imageUrl, ... }
+    const payload = JSON.parse(frame.body);
+    if (payload.type === 'READ') {
+      // 내 메시지 중 previous < id <= last 인 것만 unreadCount -1
+      applyRead(payload.memberId, payload.previousLastReadMessageId, payload.lastReadMessageId);
+      return;
+    }
+    applyMessage(payload);                   // { id, senderId, content, imageUrl, unreadCount, ... }
   });
 };
 client.onStompError = (frame) => {
@@ -268,7 +299,8 @@ client.activate();
 
 ## 아직 미지원 (로드맵)
 - 채팅 연장(#121) — `expiresAt`은 연장으로 밀릴 수 있게 설계됐지만 연장 API는 아직 없다. 현재는 항상 고정.
-- 타이핑 표시, 읽음 실시간 이벤트(현재 읽음은 REST만)
+- 타이핑 표시
+- 읽은 사람 목록·읽은 시각 — READ 이벤트는 "누가 어디까지"만 준다
 - 그룹 멤버 개별 이탈 — 지금 그룹 방을 끝내는 경로는 기한 만료뿐이다.
 - STOMP 전송 실패 응답 — 현재 서버가 오류를 돌려주지 않는다. 위 에코 판정으로 우회할 것.
 - 스케일아웃 시 외부 브로커 전환 — 클라 계약은 동일 유지 예정
@@ -277,6 +309,6 @@ client.activate();
 
 - 전체 스펙(Swagger UI): https://api.ditto.pics/docs
 - Swagger 스키마에 `endedAt`·`endedReason`·`lastMessage.imageUrl`·`messages[].imageUrl` 네 필드가 빠져 있다(예시 값이 `null`이라 타입 추론이 안 된 결과). 실제 응답에는 항상 키가 있으니 자동 생성 타입을 쓴다면 보완할 것. `sourceType` 설명도 아직 `REMATCH`가 빠져 있어 enum을 자동 생성하면 재매칭 방에서 파싱이 깨질 수 있다.
-- 관련 이슈: #102(채팅 기반) · #104(실시간) · #118(그룹 방) · #120(종료 생명주기) · #132(재매칭 채팅)
+- 관련 이슈: #102(채팅 기반) · #104(실시간) · #118(그룹 방) · #120(종료 생명주기) · #132(재매칭 채팅) · #182(읽음 표시, PR #183)
 - 채팅이 끝난 뒤: [[Frontend-Review-Rematch-Guide]]
 - 설계 배경: 레포 `docs/domains/chat.md` · `docs/adr/0009-websocket-stomp-auth.md`
