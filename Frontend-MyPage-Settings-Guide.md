@@ -1,6 +1,7 @@
 # 마이페이지·설정 API 연동 가이드 (프론트)
 
 > 상태: **전부 머지 완료** (#125 마이프로필 · #126 설정 · #127 탈퇴). `main` 반영됐습니다.
+> **프로필 수정 필드 확장(1-2번의 닉네임·성별·사는곳·직업)은 리뷰 중** ([PR #207](https://github.com/ditto-develop/ditto-server/pull/207) / 이슈 #204).
 > 대응 화면: 피그마 `6.1 마이페이지 & 설정` (6.1 프로필 / 6.1.1 프로필 수정 / 6.2 설정 / 6.2.2 차단 목록 / 6.2.4 탈퇴)
 
 ## 공통
@@ -60,20 +61,35 @@ PATCH /api/v1/users/me/profile
 {
   "introduction": "주말마다 한강 산책하는 걸 좋아해요!",  // 최대 50자, 공백만 불가
   "profileImageUrl": "/assets/avatar/m3.png",
-  "interests": ["workout", "movie-drama", "exhibition"]   // 1~5개
+  "interests": ["workout", "movie-drama", "exhibition"],  // 1~5개
+  "nickname": "산책러버",                                  // 2~10자, 한글·영문·숫자
+  "gender": "FEMALE",                                     // MALE | FEMALE
+  "location": "busan",                                    // code
+  "occupation": "design"                                  // code (서버 엔티티는 job 이지만 요청·응답 모두 occupation)
 }
 ```
-- **수정 가능한 건 이 셋뿐입니다.** 닉네임·성별·나이·사는곳·직업은 화면에서 비활성이며 서버도 받지 않습니다.
 - **생략(또는 null)한 필드는 변경하지 않습니다.** 부분 수정이 가능합니다.
 - 응답은 조회와 같은 프로필 객체(수정 후 상태)입니다.
+- **나이·이메일은 수정할 수 없습니다.** 나이는 생년월일 파생값이고 이메일은 소셜 로그인 식별자입니다. 생년월일은 `PATCH /api/v1/users/me/personal-info`가 맡습니다.
 - `introduction`은 소개노트 `one-word` 답변에 저장됩니다 — `GET /api/v1/users/me/intro-notes`로도 같은 값이 보입니다.
 - 관심사 code 목록: `workout` `movie-drama` `exhibition` `performance` `photography` `reading` `music` `cooking` `travel` `gaming` `finance` `self-improvement` `pets` `etc`
   - ⚠️ `exhibition`(전시)이 새로 추가됐습니다. 기존에 온보딩 목록에만 없어서 저장 시 400이 났던 값입니다.
+- `location`·`occupation` code 집합은 **회원가입과 같습니다.**
+
+**닉네임**
+- 형식은 가입과 같습니다 — 2~10자, 한글·영문·숫자(공백·특수문자 불가).
+- 이미 쓰이는 닉네임이면 `3003`입니다. **내가 쓰던 닉네임을 그대로 실어 보내는 건 통과합니다** — 다른 항목만 바꿀 때 현재 값을 함께 보내도 됩니다.
+- **금칙어 검증은 아직 없습니다**(가입도 마찬가지). 세 경로를 함께 다뤄야 해서 #205로 분리했습니다.
+- 중복확인 API(`GET /api/v1/users/nickname/{nickname}/availability`)는 **온보딩 전용**입니다. 로그인 정보를 받지 않아 자기 닉네임에도 `3003`으로 답합니다 — 프로필 수정 화면에서는 쓰지 말고 저장 응답으로 판단하세요.
+
+**성별 변경은 상대에게 바로 보입니다**
+성별을 저장해 둔 스냅샷이 없어 매칭 목록·프로필 조회가 모두 현재 값을 읽습니다. 이미 매칭된 상대가 프로필을 다시 열면 바뀐 성별이 보입니다. 이미 성사된 매칭은 그대로 유지되고 다음 회차 후보만 새 성별로 계산됩니다.
 
 **실패 응답**
 | 상황 | code |
 |---|---|
-| 소개 50자 초과 / 공백만 / 관심사 0개·6개 이상 / 없는 관심사 code | `0001` (BAD_REQUEST) |
+| 소개 50자 초과 / 공백만 / 관심사 0개·6개 이상 / 없는 관심사·사는곳·직업 code / 닉네임 형식 위반 | `0001` (BAD_REQUEST) |
+| 이미 쓰이는 닉네임 | `3003` (NICKNAME_ALREADY_EXISTS) |
 
 ### 3) 내 통계
 ```
@@ -236,5 +252,5 @@ FE에서 처리하거나 아직 없는 항목입니다.
 ## 참고
 
 - 전체 스펙(Swagger UI): https://api.ditto.pics/docs
-- 관련 이슈: #122(마이프로필) · #123(설정) · #124(탈퇴)
+- 관련 이슈: #122(마이프로필) · #123(설정) · #124(탈퇴) / 프로필 수정 필드 확장: #204 · [PR #207](https://github.com/ditto-develop/ditto-server/pull/207)
 - 탈퇴 정책 배경: 레포 `docs/adr/0016-member-leave-soft-delete-and-restore.md`

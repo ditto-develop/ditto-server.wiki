@@ -1,6 +1,6 @@
 # 알림 센터 API 연동 가이드 (프론트)
 
-> 상태: **리뷰 중** ([PR #137](https://github.com/ditto-develop/ditto-server/pull/137) / 이슈 #136). `main` 머지 후 사용 가능합니다.
+> 상태: 목록·읽음은 **머지 완료**. **삭제(5번)는 리뷰 중** ([PR #202](https://github.com/ditto-develop/ditto-server/pull/202) / 이슈 #200) — `main` 머지 후 사용 가능합니다.
 > 대응 화면: 피그마 `7.2 알림 센터` (기본 / `_모두 읽음` / `_empty`) + 홈 헤더 벨 아이콘
 
 ## 공통
@@ -100,6 +100,32 @@ PUT /api/v1/notifications/read-all
 - `readCount`는 **이번 호출로 읽음이 된 건수**입니다. 이미 다 읽었으면 `0`이며 성공입니다.
 - 호출 후 목록을 재조회하거나, 로컬에서 전체를 읽음 처리하세요.
 
+## 5. 알림 삭제
+
+```
+DELETE /api/v1/notifications/{id}            // 개별 (스와이프)
+DELETE /api/v1/notifications?category=CHAT   // 전체 (category 생략 시 전부)
+```
+```json
+{ "success": true, "data": { "deletedCount": 1 }, "error": null }
+```
+
+- 두 API 응답 모양이 같습니다. **개별 삭제의 `deletedCount`는 항상 1**이고(없으면 404), 전체 삭제는 지운 건수입니다.
+- **전체 삭제는 화면에 보이던 것만 지웁니다.** 보관 창(30일) 밖은 대상이 아니라 `deletedCount`가 목록에 보이던 수와 일치합니다.
+- `category`는 목록과 같은 필터 칩 규칙입니다 — **"전체" 칩은 파라미터를 생략**하세요.
+- 지울 것이 없어도 성공하며 `deletedCount: 0`입니다.
+- 지운 알림은 목록·미읽음 수에서 함께 빠집니다. **배지를 따로 갱신하지 않아도 됩니다.**
+- 사용자에게는 **되돌릴 수 없습니다.** 확인 모달이 필요하면 FE에서 띄우세요.
+- 이미 지운 알림에 다시 삭제·읽음을 요청하면 `0004`(404)입니다.
+
+### 서버는 행을 지우지 않고 표시만 합니다
+
+같은 사건을 두 번 알리지 않는 판단이 **알림 행이 있는지**로 이뤄집니다. 행을 진짜 지우면 스케줄러가 같은 대상을 다시 집어와 **알림과 푸시가 다시 나갑니다**(지운 지 1분 안에). 그래서 서버는 지운 표시만 남기고 30일 뒤 정리합니다. FE에서는 그냥 사라진 것으로 다루면 됩니다.
+
+### `hiddenItemStore.ts` 우회를 걷어내세요
+
+`ditto.hiddenNotificationIds` 로컬 숨김은 이 API로 대체됩니다. 로컬에만 있어서 다른 기기·재설치에서 숨긴 알림이 다시 보이던 문제가 사라집니다.
+
 ---
 
 ## 유형별 처리 (아이콘 · 탭 이동)
@@ -154,11 +180,10 @@ PUT /api/v1/notifications/read-all
 - **실시간 배지/알림 이벤트** — STOMP 개인 큐 미정. 현재는 재조회 방식입니다.
 - **`SYSTEM_NOTICE`("ditto 버전이 업데이트됐어요!")** — 유형·`시스템` 칩은 준비됐지만 발송 주체(어드민 공지 화면)가 없어 당분간 시스템 탭은 비어 있습니다. 앱 버전 안내가 급하면 FE 상수로 처리하세요.
 - **투표 알림**("투표 결과가 확정됐어요" / "만남 투표가 종료됐어요") — 서버에 만남 투표 기능 자체가 없습니다. 그 기능과 함께 유형이 추가됩니다.
-- **알림 삭제(스와이프)** — 개별 삭제 API는 없습니다. 30일 후 자동 삭제만 있습니다.
 
 ## 참고
 
 - 전체 스펙(Swagger UI): https://api.ditto.pics/docs — 태그 `Notification`
-- 관련 이슈/PR: #136 · [PR #137](https://github.com/ditto-develop/ditto-server/pull/137)
+- 관련 이슈/PR: #136 · [PR #137](https://github.com/ditto-develop/ditto-server/pull/137) / 삭제: #200 · [PR #202](https://github.com/ditto-develop/ditto-server/pull/202)
 - 설계 배경: 레포 `docs/domains/notification.md` · `docs/adr/0018-notification-center-append-and-read.md`
 - 알림 토글·차단·탈퇴: [[Frontend-MyPage-Settings-Guide]] / 채팅: [[Frontend-Chat-Guide]] / 평가·재매칭: [[Frontend-Review-Rematch-Guide]]
