@@ -11,5 +11,6 @@
 - [[Frontend-Group-Matching-Guide]] — 그룹 매칭(후보 그룹 조회·수락·거절·성사) 프론트 연동 가이드
 - [[Frontend-Native-Login-Peer-Profile-Guide]] — 네이티브 소셜 로그인(앱)·타인 프로필 보조(받은 평가·답변 일치) 연동 가이드
 - [[Frontend-Candidate-Profile-Guide]] — 매칭 후보(1:1·그룹) 프로필 카드·소개노트 3문항 미리보기 열람 가이드
+- [[Frontend-QA-Fixes-Guide]] — QA 수정사항 FE 작업 목록(닉네임 예약·변경 제한, 평가 상태, 신고 다중 사유, 방별 알림 끄기)
 
 > 서버 내부 설계·규칙은 레포의 `docs/`(ADR·도메인 문서)를 참고하세요.
