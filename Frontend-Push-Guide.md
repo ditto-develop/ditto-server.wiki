@@ -90,7 +90,9 @@ DELETE /api/v1/notifications/devices/{token}
 
 | `type` | `deepLink` |
 |---|---|
-| `MATCH_RESULT` | `/matching/` |
+| `MATCH_RESULT` · `NO_MATCH` | 그 주 퀴즈셋의 매칭 유형으로 갈립니다 — 1:1 `/matching/`, 그룹 `/matching/group/` (ditto-fe#23). 퀴즈셋이 없으면 키가 빠집니다 |
+| `GROUP_NOT_FORMED` | `/matching/group/` |
+| `MATCH_REQUESTED` · `MATCH_ACCEPTED` · `MATCH_REJECTED` | `/matching/` (1:1 전용) |
 | `GROUP_FORMED` · `VOTE_CLOSED` | `/chat/group/{roomId}/` |
 | `REMATCH_MATCHED` | `/chat/one-on-one/{roomId}/` (재매칭 방도 1:1 화면) |
 | `REVIEW_REQUEST` | `/chat/{one-on-one·group}/{roomId}/rate/` |
@@ -112,7 +114,7 @@ DELETE /api/v1/notifications/devices/{token}
 | 항목 | 처리 |
 |---|---|
 | 등록 호출 시점 | 로그인 후 + `tokenReceived` 리스너 (등록 API가 인증을 요구하므로 비로그인 상태에서 부르면 401) |
-| 해제 호출 시점 | 로그아웃·탈퇴 **직전** |
+| 해제 호출 시점 | 로그아웃 **직전**. 탈퇴는 서버가 탈퇴 시점에 그 회원의 토큰을 모두 지우므로 앱이 부르지 않아도 됩니다(#154) |
 | deepLink 호스트 검증 | 상대 경로만 오지만 기존 `appShell.ts` 검증 유지 |
 | 푸시 탭 처리 | `deepLink` 이동 + `notificationId`로 읽음 API 호출 |
 | 포그라운드 수신 | OS가 배너를 띄우지 않을 수 있음 — 인앱 배지 재조회로 처리 |

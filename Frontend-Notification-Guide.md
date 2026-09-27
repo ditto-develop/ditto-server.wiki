@@ -134,7 +134,7 @@ DELETE /api/v1/notifications?category=CHAT   // 전체 (category 생략 시 전�
 
 | `type` | `category` | `targetId` | 탭했을 때 |
 |---|---|---|---|
-| `MATCH_RESULT` | MATCHING | `quizSetId` | 매칭 홈 (이 값으로 이동하지 마세요 — 중복 방지용 키입니다) |
+| `MATCH_RESULT` | MATCHING | `quizSetId` | 매칭 결과 (이 값으로 이동하지 마세요 — 중복 방지용 키입니다). **그룹 주는 `/matching/group/`이 맞지만** 항목만으로는 유형을 알 수 없습니다 — 목록 응답에 `deepLink`를 싣는 후속 작업 전까지는 `/matching/` 유지 |
 | `GROUP_FORMED` | MATCHING | `chatRoomId` (그룹) | 그룹 채팅방 |
 | `REMATCH_MATCHED` | MATCHING | `chatRoomId` (재매칭) | 재매칭 채팅방 (금요일 개방 전이면 "금요일에 열려요" 상태) |
 | `REVIEW_REQUEST` | MATCHING | `chatRoomId` (끝난 방) | 평가 화면 ([[Frontend-Review-Rematch-Guide]]) |
