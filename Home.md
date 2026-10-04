@@ -13,5 +13,6 @@
 - [[Frontend-Candidate-Profile-Guide]] — 매칭 후보(1:1·그룹) 프로필 카드·소개노트 3문항 미리보기 열람 가이드
 - [[Frontend-QA-Fixes-Guide]] — QA 수정사항 FE 작업 목록(닉네임 예약·변경 제한, 평가 상태, 신고 다중 사유, 방별 알림 끄기)
 - [[Frontend-App-Push-Login-Fix-Request]] — 앱 푸시·로그인 FE 수정 요청(iOS 채팅방 안 같은 방 푸시, 푸시 탭 후 로그아웃)
+- [[Frontend-DeepLink-Guide]] — 알림 유형별 딥링크 전체 표(푸시·알림 센터 공통) + FE 요청(알림 센터 deepLink 이동, `/matching/group/` 페이지)
 
 > 서버 내부 설계·규칙은 레포의 `docs/`(ADR·도메인 문서)를 참고하세요.

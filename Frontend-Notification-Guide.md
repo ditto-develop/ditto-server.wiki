@@ -130,11 +130,11 @@ DELETE /api/v1/notifications?category=CHAT   // 전체 (category 생략 시 전�
 
 ## 유형별 처리 (아이콘 · 탭 이동)
 
-`type`으로 아이콘을 고르고, `targetId`로 이동합니다. **`targetId`가 무엇을 가리키는지는 `type`이 정합니다.**
+`type`으로 아이콘을 고르고, **탭하면 항목의 `deepLink`로 이동합니다**([[Frontend-DeepLink-Guide]], 서버 PR #244 배포 후). `deepLink`가 `null`이면 이동하지 않습니다. 아래 표의 "탭했을 때"는 화면 설명이고, 경로는 직접 만들지 마세요.
 
 | `type` | `category` | `targetId` | 탭했을 때 |
 |---|---|---|---|
-| `MATCH_RESULT` | MATCHING | `quizSetId` | 매칭 결과 (이 값으로 이동하지 마세요 — 중복 방지용 키입니다). **그룹 주는 `/matching/group/`이 맞지만** 항목만으로는 유형을 알 수 없습니다 — 목록 응답에 `deepLink`를 싣는 후속 작업 전까지는 `/matching/` 유지 |
+| `MATCH_RESULT` | MATCHING | `quizSetId` | 매칭 결과 (1:1 주와 그룹 주 화면이 다릅니다. `deepLink`가 알맞은 쪽을 가리킵니다) |
 | `GROUP_FORMED` | MATCHING | `chatRoomId` (그룹) | 그룹 채팅방 |
 | `REMATCH_MATCHED` | MATCHING | `chatRoomId` (재매칭) | 재매칭 채팅방 (금요일 개방 전이면 "금요일에 열려요" 상태) |
 | `REVIEW_REQUEST` | MATCHING | `chatRoomId` (끝난 방) | 평가 화면 ([[Frontend-Review-Rematch-Guide]]) |

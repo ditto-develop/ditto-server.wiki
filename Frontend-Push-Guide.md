@@ -86,19 +86,7 @@ DELETE /api/v1/notifications/devices/{token}
 ### deepLink 규칙
 
 - 항상 `/`로 시작하는 앱 내부 경로이며 **끝 슬래시가 붙어 있습니다**(`trailingSlash: true` 대응).
-- 유형별 목적지:
-
-| `type` | `deepLink` |
-|---|---|
-| `MATCH_RESULT` · `NO_MATCH` | 그 주 퀴즈셋의 매칭 유형으로 갈립니다 — 1:1 `/matching/`, 그룹 `/matching/group/` (ditto-fe#23). 퀴즈셋이 없으면 키가 빠집니다 |
-| `GROUP_NOT_FORMED` | `/matching/group/` |
-| `MATCH_REQUESTED` · `MATCH_ACCEPTED` · `MATCH_REJECTED` | `/matching/` (1:1 전용) |
-| `GROUP_FORMED` · `VOTE_CLOSED` | `/chat/group/{roomId}/` |
-| `REMATCH_MATCHED` | `/chat/one-on-one/{roomId}/` (재매칭 방도 1:1 화면) |
-| `REVIEW_REQUEST` | `/chat/{one-on-one·group}/{roomId}/rate/` |
-| `CHAT_MESSAGE` · `CHAT_ENDING_SOON` | `/chat/{one-on-one·group}/{roomId}/` (방 종류는 서버가 판별해서 완성 경로로 보냄) |
-| `SYSTEM_NOTICE` | 없음 |
-
+- 유형별 목적지는 [[Frontend-DeepLink-Guide]]의 전체 표를 보세요. 알림 센터 목록 응답의 `deepLink`도 같은 값입니다.
 - 방이 발송 직전에 사라진 경우 등에는 `deepLink` 키 자체가 빠집니다 — 앱만 여세요.
 
 ### 언제 푸시가 안 오는가
