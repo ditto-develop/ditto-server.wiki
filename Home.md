@@ -15,5 +15,6 @@
 - [[Frontend-App-Push-Login-Fix-Request]] — 앱 푸시·로그인 FE 수정 요청(iOS 채팅방 안 같은 방 푸시, 푸시 탭 후 로그아웃)
 - [[Frontend-DeepLink-Guide]] — 알림 유형별 딥링크 전체 표(푸시·알림 센터 공통) + FE 요청(알림 센터 deepLink 이동, `/matching/group/` 페이지)
 - [[Frontend-QA-1002-Request]] — 10/02 QA FE 요청(1:1 성사 뒤 CANCELLED·5003·5010, 종료·나가기 뒤 평가 화면, 그룹 마감 5008, 리뷰 금칙어, 1:1 상대 프로필, 재확인 2건)
+- [[Frontend-Feedback-Guide]] — 의견 보내기(버그 제보·개선 제안, 스크린샷 3장) 프론트 연동 가이드
 
 > 서버 내부 설계·규칙은 레포의 `docs/`(ADR·도메인 문서)를 참고하세요.
