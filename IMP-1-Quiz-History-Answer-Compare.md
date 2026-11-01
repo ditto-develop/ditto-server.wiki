@@ -14,6 +14,8 @@
 | 4 | **그룹 통계는 방에 참여한 사람(수락자) 중 나가지 않은 사람 기준**, 실시간 | 늦게 수락한 멤버는 들어온 시점부터 분포에 포함 |
 | 5 | **힌트는 서버가 만드는 메시지라 안 읽음 수와 푸시에서 뺀다.** 사용자가 보내는 질문 카드는 채팅과 동일 | D-6 "생성 시" → **채팅이 열리는 순간 1회**로 수정. 같은 순간 '채팅방 오픈' 푸시가 이미 나간다 |
 | 6 | **채팅 열리기 전 말 걸기 버튼은 딤드 + 열리는 시각 안내** (예: "금요일 0시부터 보낼 수 있어요") | CH-02·04 버튼 상태 추가 |
+| 7 | **그룹 배너 '반반 M'의 M = 만장일치가 아닌 문항 수** (`문항 수 − N`) | CH-03 배너 정의 추가. CH-04 '반반 갈린 질문'(인원 차 최소, 최대 3개)과는 다른 숫자 |
+| 8 | **'겹친 사람' 기준 = 문항 수 × 2/3 올림** (12문항 8개, 10문항 7개, 15문항 10개). 문구 숫자도 따라 바뀜 | QH-03 '나와 8개 이상' → '나와 {기준}개 이상' |
 
 방 상태별 정리:
 
@@ -50,12 +52,13 @@
 
 | 테이블 | 컬럼 | 키 |
 |---|---|---|
-| `quiz_set_stat` | quiz_set_id, participant_count, created_at | UK(quiz_set_id) |
+| `quiz_set_stat` | quiz_set_id, participant_count, overlap_threshold, created_at | UK(quiz_set_id) |
 | `quiz_choice_stat` | quiz_set_id, quiz_id, choice_id, select_count, percent | UK(quiz_set_id, choice_id) |
-| `quiz_member_stat` | quiz_set_id, member_id, minority_count, overlap8_count | UK(quiz_set_id, member_id) |
+| `quiz_member_stat` | quiz_set_id, member_id, minority_count, overlap_count | UK(quiz_set_id, member_id) |
 
 - `percent`는 합 100 보정 뒤 값으로 저장한다. 화면마다 다시 계산하면 반올림이 갈린다.
-- `overlap8_count`: 같은 세트(=같은 주·같은 트랙) 완주자 중 본인 제외, 같은 답이 8개 이상인 사람 수. 트랙당 300명 기준 약 4.5만 쌍 × 문항 수라 배치 안에서 충분하다.
+- `overlap_threshold` = `ceil(문항 수 × 2 / 3)`. 스냅샷 시점 문항 수로 계산해 저장한다(이후 문항이 바뀌어도 고정).
+- `overlap_count`: 같은 세트(=같은 주·같은 트랙) 완주자 중 본인 제외, 같은 답이 `overlap_threshold`개 이상인 사람 수. 트랙당 300명 기준 약 4.5만 쌍 × 문항 수라 배치 안에서 충분하다.
 - 어드민 통계: 마감된 세트는 스냅샷을 보여 준다(§7 "같은 소스"). 진행 중인 세트는 지금처럼 실시간 쿼리. **완주자만 세므로 기존 어드민 숫자보다 작아질 수 있다** — 어드민 화면에 기준 문구 추가.
 
 ### BE-2 퀴즈 기록 API (P0)
@@ -97,7 +100,8 @@
       "myChoiceId": 1 }
   ],
   "result": {                      // CLOSED일 때만. IN_PROGRESS 응답에는 키 자체가 없다
-    "overlap8Count": 14,
+    "overlapThreshold": 8,         // 문구 '나와 {overlapThreshold}개 이상 답이 겹친 사람'
+    "overlapCount": 14,
     "minorityCount": 2
   }
 }
@@ -147,7 +151,8 @@
 ```jsonc
 {
   "quizSetId": 42, "memberCount": 4, "totalCount": 12,
-  "unanimousCount": 3,
+  "unanimousCount": 3,            // 배너 '다 같은 답 N'
+  "splitCount": 9,                // 배너 '반반 M' = totalCount − unanimousCount
   "splitQuizIds": [303, 307, 310],  // 인원 차가 가장 작은 문항, 만장일치 제외, 최대 3개, 동률은 문항 순서
   "canSendCard": true,
   "chatOpensAt": "2026-11-06 00:00:00",
@@ -282,7 +287,7 @@ FE가 기기에 "마지막으로 본 결과 주"를 저장해 처리한다(FE-1)
 
 ### FE-6 우리 그룹의 답변 CH-04 (P1)
 
-- `/quiz-distribution` 응답으로 그린다. `splitQuizIds` 순서대로 '반반 갈린 질문'.
+- `/quiz-distribution` 응답으로 그린다. 배너는 `unanimousCount`·`splitCount`, 상세의 '반반 갈린 질문' 칸은 `splitQuizIds`(최대 3개). 둘은 다른 숫자다.
 - 질문 올리기 버튼 상태는 FE-4와 같다(딤드 + `chatOpensAt` 문구).
 - 담긴 미리보기에는 내 선택(✓) 표시, 전송 카드에는 없음(서버가 안 넣는다).
 - 멤버 이탈 SYSTEM 이벤트(`MEMBER_LEFT`) 수신 시 재조회 (실시간 반영).
@@ -300,9 +305,7 @@ FE가 기기에 "마지막으로 본 결과 주"를 저장해 처리한다(FE-1)
 
 ## 4. 남은 확인 (기획)
 
-1. **그룹 배너 '반반 M'의 M**: '반반 갈린 질문' 수(최대 3)인지, 만장일치가 아닌 문항 수인지.
-2. **'8개 이상 겹친 사람'의 8**: 문항 수가 12가 아닌 주에도 8로 고정할지.
-3. **기획서 문구 수정**: 대화 종료 후 행 4곳, D-6 생성 시점, §7 "어드민 변경 없음", 성공 지표 계측(카드 전송 수·기록 방문 이벤트) 추가.
+1. **기획서 문구 수정**: 대화 종료 후 행 4곳, D-6 생성 시점, §7 "어드민 변경 없음", 성공 지표 계측(카드 전송 수·기록 방문 이벤트) 추가.
 
 ## 5. QA 추가 포인트 (기획서 §10 외)
 
