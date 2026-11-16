@@ -94,6 +94,8 @@
 | `QUIZ_CLOSING_SOON` | MATCHING | 그 주 대표 퀴즈셋 | `/quiz/current/` | | ✅ |
 | `MATCH_RESULT` | MATCHING | 퀴즈셋 | 1:1 주 `/matching/` · 그룹 주 `/matching/group/` | 퀴즈셋이 지워짐 | ✅ · ❌(요청 2) |
 | `NO_MATCH` | MATCHING | 퀴즈셋 | 1:1 주 `/matching/` · 그룹 주 `/matching/group/` | 퀴즈셋이 지워짐 | ✅ · ❌(요청 2) |
+| `SECRET_MATCH_RESULT` | MATCHING | 1:1 퀴즈셋 | `/matching/` (시크릿 매칭 라운드에서 새 후보가 생김, [[Frontend-Secret-Matching-Guide]]) | | ✅ |
+| `SECRET_MATCH_REMINDER` | MATCHING | 그 주 1:1 퀴즈셋 | 없음 (앱만 열기 → 홈 시크릿 매칭 카드에서 퀴즈로) | 항상 | |
 | `MATCH_REQUESTED` | MATCHING | 1:1 매칭 건 | `/matching/` | | ✅ |
 | `MATCH_ACCEPTED` | MATCHING | 1:1 매칭 건 | `/matching/` | | ✅ |
 | `MATCH_REJECTED` | MATCHING | 1:1 매칭 건 | `/matching/` | | ✅ |
