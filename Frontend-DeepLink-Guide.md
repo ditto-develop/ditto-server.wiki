@@ -83,7 +83,7 @@
 
 ## 3. 알림 유형별 딥링크 전체 표
 
-- 경로는 항상 `/`로 시작하는 앱 내부 경로이고 **끝 슬래시가 붙습니다**(`trailingSlash: true`).
+- 경로는 항상 `/`로 시작하는 앱 내부 경로이고 **끝 슬래시가 붙습니다**(`trailingSlash: true`). 쿼리가 있으면 슬래시 뒤에 붙습니다(`/matching/?tab=accept`).
 - `{roomId}`는 채팅방 ID입니다. "방 종류로 갈림"은 서버가 방을 조회해 그룹이면 `group`, 1:1·재매칭이면 `one-on-one`으로 완성해서 보냅니다.
 - 푸시는 `deepLink`가 없으면 키가 빠지고(앱만 열기), 알림 목록은 `null`입니다.
 - FE 라우트 열은 `deploy` 브랜치 기준입니다(2026-10-04).
@@ -96,7 +96,7 @@
 | `NO_MATCH` | MATCHING | 퀴즈셋 | 1:1 주 `/matching/` · 그룹 주 `/matching/group/` | 퀴즈셋이 지워짐 | ✅ · ❌(요청 2) |
 | `SECRET_MATCH_RESULT` | MATCHING | 1:1 퀴즈셋 | `/matching/` (시크릿 매칭 라운드에서 새 후보가 생김, [[Frontend-Secret-Matching-Guide]]) | | ✅ |
 | `SECRET_MATCH_REMINDER` | MATCHING | 그 주 1:1 퀴즈셋 | 없음 (앱만 열기 → 홈 시크릿 매칭 카드에서 퀴즈로) | 항상 | |
-| `MATCH_REQUESTED` | MATCHING | 1:1 매칭 건 | `/matching/` | | ✅ |
+| `MATCH_REQUESTED` | MATCHING | 1:1 매칭 건 | `/matching/?tab=accept` (받은 신청이 있는 수락하기 탭부터 연다, [#395](https://github.com/ditto-develop/ditto-server/issues/395) · [ditto-fe#36](https://github.com/ditto-develop/ditto-fe/issues/36)) | | ✅ |
 | `MATCH_ACCEPTED` | MATCHING | 1:1 매칭 건 | `/matching/` | | ✅ |
 | `MATCH_REJECTED` | MATCHING | 1:1 매칭 건 | `/matching/` | | ✅ |
 | `GROUP_FORMED` | MATCHING | 그룹 방 | `/chat/group/{roomId}/` (금요일까지는 개방 전 화면) | | ✅ |
