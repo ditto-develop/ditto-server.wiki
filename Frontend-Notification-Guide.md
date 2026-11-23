@@ -135,7 +135,7 @@ DELETE /api/v1/notifications?category=CHAT   // 전체 (category 생략 시 전�
 | `type` | `category` | `targetId` | 탭했을 때 |
 |---|---|---|---|
 | `MATCH_RESULT` | MATCHING | `quizSetId` | 매칭 결과 (1:1 주와 그룹 주 화면이 다릅니다. `deepLink`가 알맞은 쪽을 가리킵니다) |
-| `GROUP_FORMED` | MATCHING | `chatRoomId` (그룹) | 그룹 채팅방 |
+| `GROUP_FORMED` | MATCHING | `chatRoomId` (그룹) | 그룹 채팅방. 직접 수락으로 성사될 때만 옵니다. 마감 자동 참여로 성사되면 오지 않고 `CHAT_ROOM_OPENED`만 옵니다(#397) |
 | `REMATCH_MATCHED` | MATCHING | `chatRoomId` (재매칭) | 재매칭 채팅방 (금요일 개방 전이면 "금요일에 열려요" 상태) |
 | `REVIEW_REQUEST` | MATCHING | `chatRoomId` (끝난 방) | 평가 화면 ([[Frontend-Review-Rematch-Guide]]) |
 | `CHAT_MESSAGE` | CHAT | `chatRoomId` | 채팅방 |

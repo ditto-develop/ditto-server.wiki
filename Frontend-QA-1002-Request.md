@@ -96,6 +96,7 @@
 
 - 그룹 초대 수락·거절 마감은 그 주 **금요일 00:00**입니다. 그 뒤 `POST /api/v1/matches/group/{groupMatchId}/accept`·`/decline`은 `5008` `NOT_MATCHING_PERIOD`("매칭 기간이 아닙니다.")를 돌려줍니다.
 - 마감까지 응답하지 않으면 자동으로 거절(`DECLINED`)되고 알림은 없습니다. `/matching/status`의 `groupDeclined`가 true가 되고 그룹 후보 목록에서 빠집니다.
+  - **#397부터 바뀝니다.** 응답하지 않으면 거절이 아니라 참여로 처리됩니다. [[Frontend-Group-Matching-Guide]]의 "응답하지 않으면 참여" 절을 보세요.
 
 ### 확인
 
