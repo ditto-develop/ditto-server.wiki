@@ -89,7 +89,8 @@ GET /api/v1/chat/rooms/{roomId}/messages?cursor={messageId}&size=30
 { "id": 30, "roomId": 1, "senderId": 2, "messageType": "TEXT|IMAGE|SYSTEM",
   "content": "본문 / IMAGE의 S3 key / SYSTEM의 사건 코드", "imageUrl": "IMAGE 열람 URL 또는 null",
   "createdAt": "2026-07-25 12:00:00",
-  "unreadCount": 1 }
+  "unreadCount": 1,
+  "parentMessage": null }
 ```
 - IMAGE 메시지는 `content`에 S3 key가, `imageUrl`에 **열람용 presigned URL**이 채워져 온다. 표시는 `imageUrl`을 쓴다.
 - SYSTEM 메시지는 아래 "종료 안내 메시지"를 참고.
@@ -98,6 +99,7 @@ GET /api/v1/chat/rooms/{roomId}/messages?cursor={messageId}&size=30
   - SYSTEM 메시지는 항상 0.
   - 항상 내려간다(옵셔널 아님). 내가 받은 메시지에도 값이 있지만 화면에 쓰는 건 내가 보낸 메시지 쪽이다.
   - 조회 시점의 스냅샷이다. 그 뒤 상대가 읽으면 아래 READ 이벤트로 줄인다.
+- `parentMessage` — 답장이면 인용한 원문, 아니면 `null`. 아래 "답장 (인용)" 참고. 방 목록의 `lastMessage`에서는 항상 `null`이다.
 
 ### 3) 읽음 처리
 ```
@@ -171,6 +173,35 @@ POST /api/v1/chat/rooms/{roomId}/end
 서버는 개방 전을 `7005`, 종료 후를 `7004`로 나눠 판정한다. `7005`는 "금요일에 열려요", `7004`는 "이미 끝났어요"라는 화면 분기를 위해서다. **다만 이 코드를 응답으로 받아볼 수 있는 곳은 이미지 업로드 URL 발급 하나뿐이다** — STOMP 경로는 코드를 돌려주지 않으니 방 상태는 목록 조회로 판단할 것.
 
 ---
+
+## 답장 (인용)
+
+카카오톡처럼 메시지를 길게 눌러 인용하고 답한다(#403).
+
+| 구분 | 허용 유형 |
+|---|---|
+| 답장 메시지 | `TEXT`·`IMAGE` |
+| 인용할 원문 | 같은 방의 `TEXT`·`IMAGE`·`QUIZ_CARD` (SYSTEM·첫 대화 힌트는 안 됨) |
+
+**보내기** — 기존 전송 프레임에 `parentMessageId`만 붙인다.
+```json
+{ "messageType": "TEXT", "content": "저도요", "parentMessageId": 10 }
+```
+- 원문이 다른 방·없는 메시지·SYSTEM·첫 대화 힌트면 `7013`, 질문 카드에 붙이면 `0001`로 거부된다. 다른 STOMP 거부처럼 **클라이언트에는 오지 않는다** — 에코가 안 오는 것으로 판정한다.
+
+**받기** — 메시지 객체의 `parentMessage`
+```json
+"parentMessage": { "id": 10, "senderId": 2, "messageType": "IMAGE",
+                   "content": "chat/2/photo.png", "imageUrl": "열람 URL" }
+```
+- 사진 원문은 `imageUrl`에 열람 URL, 질문 카드 원문은 `content`에 카드 JSON 그대로다. 보낸 사람 이름은 `senderId`로 그린다.
+- 원문은 조회할 때 읽어 항상 최신이다(메시지 수정·삭제가 없다). 원문이 페이지보다 과거여도 함께 온다.
+
+**원문으로 이동** — 인용을 눌렀을 때
+1. 원문이 이미 불러온 범위 안이면 API 를 부르지 않고 스크롤만 한다.
+2. 밖이면 `GET /api/v1/chat/rooms/{roomId}/messages?cursor={화면에서 가장 오래된 메시지 id}&fromMessageId={parentMessage.id}` — 원문부터 그 앞까지 한 번에 준다(`size` 무시, 최대 1000개, 최신 먼저).
+3. 응답에 `id == fromMessageId`인 메시지가 없으면(1000개 초과) 같은 `fromMessageId`에 `cursor=nextCursor`를 붙여 다시 부른다.
+- 이 응답의 `nextCursor`도 평소처럼 "있으면 더 과거가 있다"로 쓰면 된다.
 
 ## 이미지 전송 흐름 (3단계)
 
@@ -284,6 +315,7 @@ client.activate();
 | `7003` | 400 | 유효하지 않은 채팅 이미지 — 내가 발급받은 key가 아니거나 아직 S3 업로드가 끝나지 않은 key |
 | `7004` | 409 | 종료된 채팅방 — 전송·이미지 발급·구독 차단 |
 | `7005` | 409 | 아직 열리지 않은 채팅방 — 전송·이미지 발급·구독 차단 |
+| `7013` | 400 | 답장할 수 없는 메시지 — 다른 방·없는 메시지·SYSTEM·첫 대화 힌트 (STOMP 라 클라이언트에는 오지 않음) |
 | `0001` | 400 | 잘못된 요청(빈 내용 / 1000자 초과 / 이미지 아님 / 10MB 초과 등) |
 | `0002` | 401 | 인증 실패 |
 | `0003` | 403 | 권한 없음 (예: `/sub`로 직접 SEND, 구독 destination 형식 오류 — 이 경우만 ERROR 프레임으로 드러난다) |
@@ -313,6 +345,6 @@ client.activate();
 
 - 전체 스펙(Swagger UI): https://api.ditto.pics/docs
 - Swagger 스키마에 `endedAt`·`endedReason`·`lastMessage.imageUrl`·`messages[].imageUrl` 네 필드가 빠져 있다(예시 값이 `null`이라 타입 추론이 안 된 결과). 실제 응답에는 항상 키가 있으니 자동 생성 타입을 쓴다면 보완할 것. `sourceType` 설명도 아직 `REMATCH`가 빠져 있어 enum을 자동 생성하면 재매칭 방에서 파싱이 깨질 수 있다.
-- 관련 이슈: #102(채팅 기반) · #104(실시간) · #118(그룹 방) · #120(종료 생명주기) · #132(재매칭 채팅) · #182(읽음 표시, PR #183)
+- 관련 이슈: #102(채팅 기반) · #104(실시간) · #118(그룹 방) · #120(종료 생명주기) · #132(재매칭 채팅) · #182(읽음 표시, PR #183) · #403(답장, PR #404)
 - 채팅이 끝난 뒤: [[Frontend-Review-Rematch-Guide]]
 - 설계 배경: 레포 `docs/domains/chat.md` · `docs/adr/0009-websocket-stomp-auth.md`
