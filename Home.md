@@ -18,5 +18,6 @@
 - [[Frontend-Feedback-Guide]] — 의견 보내기(버그 제보·개선 제안, 스크린샷 3장) 프론트 연동 가이드
 - [[IMP-1-Quiz-History-Answer-Compare]] — 퀴즈 기록·대화방 답변 비교(IMP-1) 개발 상세: BE(스냅샷·기록·비교·분포·힌트·질문 카드)와 FE 작업 분리
 - [[Frontend-Secret-Matching-Guide]] — 시크릿 매칭(IMP-2, 금·토 20:00 1:1 추가 라운드) 홈 카드 상태·늦은 응시·후보 출처·늦은 완주 기록 프론트 연동 가이드
+- [[IMP-3-Public-Web-Quiz]] — 비회원 웹 퀴즈 주간 공개 개발 요청(기존 BE 재사용·공개 API·기능 플래그)
 
 > 서버 내부 설계·규칙은 레포의 `docs/`(ADR·도메인 문서)를 참고하세요.
